@@ -45,69 +45,117 @@ switch ($endpoint) {
     // ==========================================
     // GET /api/?endpoint=books
     // ==========================================
-    case 'books':
-        $page      = max(1, (int)($_GET['page'] ?? 1));
-        $perPage   = (int)($_GET['per_page'] ?? 12);
-        $perPage   = min($perPage, 50); // max 50
-        $offset    = ($page - 1) * $perPage;
-        $category  = trim($_GET['category'] ?? '');
-        $type      = trim($_GET['type'] ?? '');
-        $search    = trim($_GET['search'] ?? '');
+       case 'books':
+        $page     = max(1, (int)($_GET['page'] ?? 1));
+        $perPage  = min(50, max(1, (int)($_GET['per_page'] ?? 12)));
+        $offset   = ($page - 1) * $perPage;
+        $category = trim($_GET['category'] ?? '');
+        $type     = trim($_GET['type'] ?? '');
+        $search   = trim($_GET['search'] ?? '');
 
         $where  = ["b.is_published = 1"];
         $params = [];
-
-        if ($category) {
-            $where[]  = "c.slug = ?";
-            $params[] = $category;
-        }
-        if ($type) {
-            $where[]  = "b.type = ?";
-            $params[] = $type;
-        }
+        if ($category) { $where[] = "c.slug = ?"; $params[] = $category; }
+        if ($type)     { $where[] = "b.type = ?"; $params[] = $type; }
         if ($search) {
             $where[]  = "(b.title LIKE ? OR b.author LIKE ?)";
             $params[] = "%$search%";
             $params[] = "%$search%";
         }
-
         $whereSQL = implode(' AND ', $where);
 
-        $countStmt = $pdo->prepare("SELECT COUNT(*) FROM books b 
-                                    LEFT JOIN categories c ON b.category_id = c.id 
+        $countStmt = $pdo->prepare("SELECT COUNT(*) FROM books b
+                                    LEFT JOIN categories c ON b.category_id = c.id
                                     WHERE $whereSQL");
         $countStmt->execute($params);
-        $total = $countStmt->fetchColumn();
+        $total = (int)$countStmt->fetchColumn();
 
-        $stmt = $pdo->prepare("SELECT 
-                b.id, b.title, b.description, b.author, b.language,
-                b.type, b.cover_image, b.downloads, b.created_at,
-                c.name as category_name, c.slug as category_slug
-            FROM books b
-            LEFT JOIN categories c ON b.category_id = c.id
-            WHERE $whereSQL
-            ORDER BY b.created_at DESC
-            LIMIT $perPage OFFSET $offset");
+        $stmt = $pdo->prepare("SELECT b.id, b.title, b.description, b.author, b.language,
+                                      b.type, b.cover_image, b.file_path, b.downloads, b.created_at,
+                                      c.name AS category_name, c.slug AS category_slug
+                               FROM books b
+                               LEFT JOIN categories c ON b.category_id = c.id
+                               WHERE $whereSQL
+                               ORDER BY b.created_at DESC
+                               LIMIT $perPage OFFSET $offset");
         $stmt->execute($params);
         $books = $stmt->fetchAll();
 
-        // Add full URLs
         foreach ($books as &$book) {
-            $book['cover_url'] = $book['cover_image']
-                ? UPLOAD_URL . 'covers/' . $book['cover_image']
-                : null;
-            $book['ref'] = encodeId($book['id']);
+            $ref = encodeId($book['id']);
+            $book['ref']       = $ref;
+            $book['cover_url'] = $book['cover_image'] ? UPLOAD_URL . 'covers/' . $book['cover_image'] : null;
+            $book['thumb_url'] = $book['cover_image'] ? SITE_URL . '/api/thumb.php?ref=' . $ref : null;
+            $book['description'] = mb_substr(strip_tags($book['description'] ?? ''), 0, 160, 'UTF-8');
+
+            $pdf = UPLOAD_PATH . 'books/' . $book['file_path'];
+            $book['file_size'] = is_file($pdf) ? filesize($pdf) : 0;
+            unset($book['file_path']);
         }
+        unset($book);
 
         sendResponse([
             'books'       => $books,
-            'total'       => (int)$total,
+            'total'       => $total,
             'page'        => $page,
             'per_page'    => $perPage,
-            'total_pages' => ceil($total / $perPage)
+            'total_pages' => (int)ceil($total / $perPage),
         ]);
         break;
 
+    case 'book':
+        $ref = trim($_GET['ref'] ?? '');
+        $id  = $ref ? decodeId($ref) : 0;
+        if (!$id) sendError('Book not found', 404);
+
+        $stmt = $pdo->prepare("SELECT b.*, c.name AS category_name
+                               FROM books b
+                               LEFT JOIN categories c ON b.category_id = c.id
+                               WHERE b.id = ? AND b.is_published = 1");
+        $stmt->execute([$id]);
+        $book = $stmt->fetch();
+        if (!$book) sendError('Book not found', 404);
+
+        $book['ref']       = encodeId($book['id']);
+        $book['cover_url'] = $book['cover_image'] ? UPLOAD_URL . 'covers/' . $book['cover_image'] : null;
+        $book['thumb_url'] = $book['cover_image'] ? SITE_URL . '/api/thumb.php?ref=' . $book['ref'] . '&w=600' : null;
+
+        $pdf = UPLOAD_PATH . 'books/' . $book['file_path'];
+        $book['file_size'] = is_file($pdf) ? filesize($pdf) : 0;
+        unset($book['file_path']);   // the PDF link is only given by the download endpoint
+
+        sendResponse($book);
+        break;
+
+    case 'download':
+        if ($method !== 'POST') sendError('Method not allowed', 405);
+
+        $input = json_decode(file_get_contents('php://input'), true);
+        $email = trim($input['email'] ?? '');
+        $ref   = trim($input['ref'] ?? '');
+        $id    = $ref ? decodeId($ref) : 0;
+
+        if (!$id) sendError('Invalid book reference');
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) sendError('Valid email required');
+
+        $book = $pdo->prepare("SELECT file_path, title FROM books WHERE id = ? AND is_published = 1");
+        $book->execute([$id]);
+        $bookData = $book->fetch();
+        if (!$bookData) sendError('Book not found', 404);
+
+        saveVisitorEmail($pdo, $email);
+        $pdo->prepare("INSERT INTO download_logs (book_id, email) VALUES (?, ?)")->execute([$id, $email]);
+        $pdo->prepare("UPDATE books SET downloads = downloads + 1 WHERE id = ?")->execute([$id]);
+
+        $pdf = UPLOAD_PATH . 'books/' . $bookData['file_path'];
+        sendResponse([
+            'pdf_url'   => UPLOAD_URL . 'books/' . $bookData['file_path'],
+            'title'     => $bookData['title'],
+            'file_size' => is_file($pdf) ? filesize($pdf) : 0,
+            'message'   => 'Download ready',
+        ]);
+        break;
+        
     // ==========================================
     // GET /api/?endpoint=book&id=REF
     // ==========================================
