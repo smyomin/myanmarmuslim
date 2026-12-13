@@ -26,7 +26,7 @@ function sendResponse($data, $code = 200) {
         'success' => $code === 200,
         'data'    => $data,
         'time'    => date('c')
-    ]);
+    ], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }
 
