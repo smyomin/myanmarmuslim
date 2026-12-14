@@ -237,34 +237,67 @@ switch ($endpoint) {
     // ==========================================
     // GET /api/?endpoint=news
     // ==========================================
-    case 'news':
+        case 'news':
         $page    = max(1, (int)($_GET['page'] ?? 1));
         $perPage = 10;
         $offset  = ($page - 1) * $perPage;
 
-        $total = $pdo->query("SELECT COUNT(*) FROM news WHERE is_published = 1")
-                     ->fetchColumn();
+        $total = (int)$pdo->query("SELECT COUNT(*) FROM news WHERE is_published = 1")->fetchColumn();
 
-        $stmt = $pdo->prepare("SELECT id, title, slug, content, cover_image, created_at
-                               FROM news WHERE is_published = 1
-                               ORDER BY created_at DESC
+        $stmt = $pdo->prepare("SELECT n.id, n.title, n.cover_image, n.content, n.created_at,
+                                      (SELECT COUNT(*) FROM news_images ni WHERE ni.news_id = n.id) AS photo_count
+                               FROM news n
+                               WHERE n.is_published = 1
+                               ORDER BY n.created_at DESC
                                LIMIT $perPage OFFSET $offset");
         $stmt->execute();
         $articles = $stmt->fetchAll();
 
         foreach ($articles as &$article) {
-            $article['cover_url'] = $article['cover_image']
-                ? UPLOAD_URL . 'news/' . $article['cover_image']
+            $article['cover_url']   = $article['cover_image']
+                ? SITE_URL . '/api/news-thumb.php?id=' . $article['id'] . '&w=300'
                 : null;
-            $article['excerpt'] = substr(strip_tags($article['content']), 0, 150) . '...';
+            $article['excerpt']     = mb_substr(strip_tags($article['content']), 0, 140, 'UTF-8');
+            $article['photo_count'] = (int)$article['photo_count'];
+            unset($article['content'], $article['cover_image']);   // keep the list light
         }
+        unset($article);
 
         sendResponse([
             'articles'    => $articles,
-            'total'       => (int)$total,
+            'total'       => $total,
             'page'        => $page,
-            'total_pages' => ceil($total / $perPage)
+            'total_pages' => (int)ceil($total / $perPage),
         ]);
+        break;
+
+    case 'news_detail':
+        $id = (int)($_GET['id'] ?? 0);
+        if (!$id) sendError('Article not found', 404);
+
+        $stmt = $pdo->prepare("SELECT id, title, content, cover_image, created_at
+                               FROM news WHERE id = ? AND is_published = 1");
+        $stmt->execute([$id]);
+        $article = $stmt->fetch();
+        if (!$article) sendError('Article not found', 404);
+
+        $article['cover_url'] = $article['cover_image']
+            ? SITE_URL . '/api/news-thumb.php?id=' . $article['id'] . '&w=600'
+            : null;
+        unset($article['cover_image']);
+
+        $imgStmt = $pdo->prepare("SELECT id FROM news_images WHERE news_id = ? ORDER BY sort_order ASC, id ASC");
+        $imgStmt->execute([$id]);
+        $article['images'] = [];
+        foreach ($imgStmt->fetchAll(PDO::FETCH_COLUMN) as $gid) {
+            $article['images'][] = [
+                'id'        => (int)$gid,
+                'thumb_url' => SITE_URL . '/api/news-thumb.php?g=' . $gid . '&w=300',
+                'full_url'  => SITE_URL . '/api/news-thumb.php?g=' . $gid . '&w=1000',
+            ];
+        }
+
+        sendResponse($article);
         break;
 
     // ==========================================
