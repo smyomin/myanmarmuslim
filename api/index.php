@@ -389,7 +389,48 @@ try {
             ]);
             break;
 
-        default:
+                case 'app_ping':
+            if ($method !== 'POST') sendError('Method not allowed', 405);
+
+            $in  = json_decode(file_get_contents('php://input'), true) ?: [];
+            $iid = strtolower(trim($in['install_id'] ?? ''));
+            if (!preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/', $iid)) {
+                sendError('Invalid id');
+            }
+            $ver   = substr(preg_replace('/[^0-9A-Za-z._-]/', '', (string)($in['app_version'] ?? '')), 0, 20);
+            $os    = substr(preg_replace('/[^0-9A-Za-z._-]/', '', (string)($in['android_version'] ?? '')), 0, 20);
+            $brand = substr(preg_replace('/[^0-9A-Za-z ._-]/', '', (string)($in['brand'] ?? '')), 0, 50);
+            $now   = date('Y-m-d H:i:s');
+
+            $upd = $pdo->prepare("UPDATE app_installs
+                                  SET last_seen = ?, launches = launches + 1,
+                                      app_version = ?, android_version = ?, brand = ?
+                                  WHERE install_id = ?");
+            $upd->execute([$now, $ver, $os, $brand, $iid]);
+
+            if ($upd->rowCount() === 0) {
+                // first time this phone appears: work out the country once, never store the address
+                require_once __DIR__ . '/../includes/tracker.php';
+                $ip = $_SERVER['REMOTE_ADDR'] ?? '';
+                if (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+                    $ip = trim(explode(',', $_SERVER['HTTP_X_FORWARDED_FOR'])[0]);
+                }
+                $country = '';
+                $code    = '';
+                if (filter_var($ip, FILTER_VALIDATE_IP) && !in_array($ip, ['127.0.0.1', '::1'], true)) {
+                    $g       = getCountryFromIP($ip);
+                    $country = $g['country'] ?? '';
+                    $code    = $g['code'] ?? '';
+                }
+                $pdo->prepare("INSERT IGNORE INTO app_installs
+                               (install_id, app_version, android_version, brand, country, country_code, launches, first_seen, last_seen)
+                               VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)")
+                    ->execute([$iid, $ver, $os, $brand, $country, $code, $now, $now]);
+            }
+            sendResponse(['ok' => true]);
+            break;
+            
+            default:
             sendResponse([
                 'name'      => 'Myanmar Muslim API',
                 'version'   => '1.1',

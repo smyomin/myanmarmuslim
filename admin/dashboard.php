@@ -112,6 +112,9 @@ $recentSubs = $pdo->query("SELECT email, created_at, is_subscriber
             <a href="announcements.php" class="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-green-50 text-gray-700 hover:text-primary transition">
                 <i class="fas fa-bullhorn w-5"></i>Announcements
             </a>
+            <a href="app-stats.php" class="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-green-50 text-gray-700 hover:text-primary transition">
+                <i class="fab fa-android w-5"></i>App Stats
+            </a>
             <a href="analytics.php" class="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-green-50 text-gray-700 hover:text-primary transition">
                 <i class="fas fa-chart-bar w-5"></i>Full Analytics
             </a>
