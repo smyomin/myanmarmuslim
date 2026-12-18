@@ -37,3 +37,4 @@ jobs:
             **/uploads/**
             includes/config.php
             vendor/
+             **/*.apk

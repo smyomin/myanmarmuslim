@@ -106,6 +106,9 @@ $themes      = getThemes();
                 <a href="<?= SITE_URL ?>/pages/about.php" class="nav-link font-medium hover:opacity-80">ကျွန်ုပ်တို့အကြောင်း</a>
                 <a href="<?= SITE_URL ?>/pages/publisher.php" class="nav-link font-medium hover:opacity-80">စာပေဖြန့်ချိရေး</a>
                 <a href="<?= SITE_URL ?>/pages/contact.php" class="nav-link font-medium hover:opacity-80">ဆက်သွယ်ရန်</a>
+                <a href="<?= SITE_URL ?>/pages/app.php" class="btn-primary btn-sm">
+                    <i class="fab fa-android mr-1"></i>App
+                </a>
             </div>
 
 
@@ -130,6 +133,37 @@ $themes      = getThemes();
             </div>
         </div>
     </div>
+    
+    <!-- Android app banner (Android visitors only) -->
+<div id="appBanner" style="display:none; background: var(--color-primary); color: #fff;" class="px-4 py-2">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-3 text-sm">
+        <a href="<?= SITE_URL ?>/pages/app.php"
+           style="color:#fff; text-decoration:none; font-weight:600; flex:1;">
+            <i class="fab fa-android mr-1"></i>
+            အက်ပ်ကို ဒေါင်းလုဒ်လုပ်ပါ · Get the free Android app
+            <span style="background: var(--color-gold); padding: 2px 10px; border-radius: 12px; margin-left: 6px; font-size: 12px;">Download</span>
+        </a>
+        <button id="appBannerClose" aria-label="Close"
+                style="background:none; border:0; color:#fff; font-size:22px; line-height:1; cursor:pointer;">&times;</button>
+    </div>
+</div>
+<script>
+(function () {
+    try {
+        var isAndroid  = /Android/i.test(navigator.userAgent);
+        var standalone = window.matchMedia('(display-mode: standalone)').matches;
+        var closedAt   = Number(localStorage.getItem('appBannerClosed') || 0);
+        var recent     = closedAt && (Date.now() - closedAt) < 30 * 24 * 3600 * 1000;
+        var onAppPage  = location.pathname.indexOf('/pages/app.php') !== -1 || /^\/app\/?$/.test(location.pathname);
+        var banner     = document.getElementById('appBanner');
+        if (isAndroid && !standalone && !recent && !onAppPage) banner.style.display = 'block';
+        document.getElementById('appBannerClose').onclick = function () {
+            localStorage.setItem('appBannerClosed', String(Date.now()));
+            banner.style.display = 'none';
+        };
+    } catch (e) {}
+})();
+</script>
 </nav>
 
 <script>
