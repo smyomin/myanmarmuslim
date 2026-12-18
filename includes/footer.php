@@ -23,6 +23,7 @@
                     <li><a href="<?= SITE_URL ?>/pages/news.php" class="hover:text-white transition">📰 သတင်းဆောင်းပါးများ</a></li>
                     <li><a href="<?= SITE_URL ?>/pages/about.php" class="hover:text-white transition">ℹ️ ကျွန်ုပ်တို့အကြောင်း</a></li>
                     <li><a href="<?= SITE_URL ?>/pages/contact.php" class="hover:text-white transition">✉️ ဆက်သွယ်ရန်</a></li>
+                    <li><a href="<?= SITE_URL ?>/pages/app.php" class="hover:text-white transition">📱 Android App</a></li>
                 </ul>
             </div>
 

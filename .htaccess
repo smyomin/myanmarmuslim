@@ -28,3 +28,4 @@ Options -Indexes
 
 # Book short URLs
 RewriteRule ^b/([0-9]+)/?$ b.php?id=$1 [L,QSA]
+RewriteRule ^app/?$ pages/app.php [L]
