@@ -98,6 +98,9 @@ $themes      = getThemes();
 
              <!-- Desktop Menu -->
             <div class="hidden md:flex items-center gap-6">
+                 <a href="<?= SITE_URL ?>/pages/app.php" class="btn-primary btn-sm">
+                    <i class="fab fa-android mr-1"></i>App
+                </a>
                 <a href="<?= SITE_URL ?>" class="nav-link font-medium hover:opacity-80">မူလစာမျက်နှာ</a>
                 <a href="<?= SITE_URL ?>/pages/library.php" class="nav-link font-medium hover:opacity-80">စာကြည့်တိုက်</a>
                 <a href="<?= SITE_URL ?>/pages/duas.php" class="nav-link font-medium hover:opacity-80">ဒိုအာများ</a>
@@ -106,9 +109,7 @@ $themes      = getThemes();
                 <a href="<?= SITE_URL ?>/pages/about.php" class="nav-link font-medium hover:opacity-80">ကျွန်ုပ်တို့အကြောင်း</a>
                 <a href="<?= SITE_URL ?>/pages/publisher.php" class="nav-link font-medium hover:opacity-80">စာပေဖြန့်ချိရေး</a>
                 <a href="<?= SITE_URL ?>/pages/contact.php" class="nav-link font-medium hover:opacity-80">ဆက်သွယ်ရန်</a>
-                <a href="<?= SITE_URL ?>/pages/app.php" class="btn-primary btn-sm">
-                    <i class="fab fa-android mr-1"></i>App
-                </a>
+               
             </div>
 
 
@@ -122,6 +123,8 @@ $themes      = getThemes();
         <!-- Mobile Menu -->
         <div id="mobileMenu" class="hidden md:hidden pb-4 border-t theme-border">
             <div class="flex flex-col gap-1 pt-3">
+                <a href="<?= SITE_URL ?>/pages/app.php" class="btn-primary btn-sm" style="margin: 8px 12px 0; justify-content: center;">
+                    <i class="fab fa-android mr-2"></i>Download the Android App
                 <a href="<?= SITE_URL ?>" class="px-3 py-2 rounded hover:opacity-80 font-medium">မူလစာမျက်နှာ</a>
                 <a href="<?= SITE_URL ?>/pages/library.php" class="px-3 py-2 rounded hover:opacity-80 font-medium">စာကြည့်တိုက်</a>
                 <a href="<?= SITE_URL ?>/pages/duas.php" class="px-3 py-2 rounded hover:opacity-80 font-medium">ဒိုအာများ</a>
@@ -130,6 +133,8 @@ $themes      = getThemes();
                 <a href="<?= SITE_URL ?>/pages/about.php" class="px-3 py-2 rounded hover:opacity-80 font-medium">ကျွန်ုပ်တို့အကြောင်း</a>
                 <a href="<?= SITE_URL ?>/pages/publisher.php" class="px-3 py-2 rounded hover:opacity-80 font-medium">စာပေဖြန့်ချိရေး</a>
                 <a href="<?= SITE_URL ?>/pages/contact.php" class="px-3 py-2 rounded hover:opacity-80 font-medium">ဆက်သွယ်ရန်</a>
+                
+                </a>
             </div>
         </div>
     </div>
